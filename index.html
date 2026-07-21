@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>اتاق فرار علمی - طراح: محمد لبافی</title>
+
+  <!-- 
+    طراح و توسعه دهنده: محمد لبافی
+    آموزگار و برنامه نویس ارشد وب
+  -->
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- GSAP Animation Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <!-- Howler.js Sound Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+
+  <!-- Alpine.js -->
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js" defer></script>
+
+  <!-- فونت وزیرمتن -->
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    
+    .interactive-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .interactive-hover:hover {
+      transform: scale(1.05) translateY(-2px);
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 12px rgba(79, 70, 229, 0.4); }
+      50% { box-shadow: 0 0 24px rgba(79, 70, 229, 0.9); }
+    }
+    .pulse-element {
+      animation: pulse-glow 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-2 sm:p-4" x-data="escapeRoom()" x-init="initGame()">
+
+  <!-- کانتینر اصلی اتاق فرار -->
+  <div class="w-full max-w-4xl bg-slate-800 border border-slate-700 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden relative">
+
+    <!-- هدر اصلی بازی -->
+    <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-800 p-3 sm:p-5 text-white flex flex-col sm:flex-row justify-between items-center gap-3 shadow-md relative z-10 border-b border-slate-700">
+      <div class="text-center sm:text-right">
+        <h1 class="text-base sm:text-2xl font-black flex items-center justify-center sm:justify-start gap-2">
+          <span>🕵️‍♂️</span>
+          <span>اتاق فرار تخصصی علوم و فیزیک</span>
+        </h1>
+        <p class="text-[10px] sm:text-xs text-slate-300 mt-1">
+          ۳ معمای فیزیک و زیست را حل کن، کدها را به دست آور و قبل از اتمام زمان فرار کن!
+        </p>
+      </div>
+
+      <!-- وضعیت تایمر و کدهای کشف شده -->
+      <div class="flex items-center justify-center gap-2 w-full sm:w-auto">
+        <!-- تایمر -->
+        <div class="flex items-center gap-1 bg-red-950/80 border border-red-500/40 text-red-400 px-2.5 py-1.5 rounded-xl text-xs font-mono font-black">
+          <span>⏱️</span>
+          <span x-text="formatTime(timeLeft)"></span>
+        </div>
+
+        <!-- کدها -->
+        <div class="flex items-center gap-1.5 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-700 text-xs font-bold">
+          <span class="text-slate-400">کدها:</span>
+          <span class="bg-indigo-900 text-indigo-200 px-2 py-0.5 rounded-lg text-xs sm:text-sm font-mono tracking-widest font-black" x-text="foundCodeDisplay"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- هدر شناسنامه توسعه‌دهنده -->
+    <div class="mx-2 sm:mx-6 mt-3 p-2.5 bg-slate-850 rounded-xl border border-slate-700/60 flex flex-col sm:flex-row justify-between items-center gap-2.5 relative z-10 text-xs">
+      <div class="text-center sm:text-right">
+        <span class="text-slate-400">طراح و توسعه دهنده:</span>
+        <span class="text-indigo-400 font-extrabold mr-1">محمد لبافی</span>
+        <span class="text-[10px] text-slate-400 block sm:inline sm:mr-2">(آموزگار و برنامه‌نویس ارشد وب)</span>
+      </div>
+
+      <!-- دکمه لینک اختصاصی -->
+      <a href="https://civilica.com/p/623355/" target="_blank" rel="noopener noreferrer" 
+         class="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg shadow-md hover:shadow-indigo-500/20 text-[11px] transition active:scale-95 w-full sm:w-auto">
+        <span>👨‍💻 مشاهده رزومه و مقالات توسعه‌دهنده</span>
+        <span class="text-xs">↗</span>
+      </a>
+    </div>
+
+   <!-- صحنه اصلی اتاق مجازی -->
+<div id="room-scene" class="relative m-2 sm:m-6 min-h-[420px] sm:h-[460px] bg-slate-950 rounded-xl sm:rounded-2xl border-2 border-slate-700 overflow-hidden shadow-inner p-3 sm:p-0 flex flex-col sm:block justify-between">
+  
+  <!-- پس‌زمینه گرافیکی گرید -->
+  <div class="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#4f46e5_1px,transparent_1px),gradient(to_bottom,#4f46e5_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+  
+  <!-- تخته راهنمای محاسبه فرمول نهایی -->
+  <div class="relative sm:absolute top-0 sm:top-4 left-0 sm:left-1/2 sm:-translate-x-1/2 bg-slate-800/95 text-white border border-amber-500/40 rounded-xl p-2.5 sm:px-5 sm:py-2 text-center shadow-lg w-full sm:max-w-md backdrop-blur-md z-10 mb-3 sm:mb-0">
+    <div class="text-xs sm:text-sm font-black text-amber-400 flex items-center justify-center gap-1">
+      <span>🧠</span> <span>فرمول رمز نهایی صندوقچه:</span>
+    </div>
+    <div class="text-[10px] sm:text-xs text-slate-300 mt-1 dir-ltr font-mono font-bold">
+      Code = [رقم۱] [رقم۲] [رقم۳] [(رقم۱ + رقم۲ + رقم۳) - ۲]
+    </div>
+  </div>
+
+  <!-- شبکه دکمه‌ها (اصلاح‌شده برای ۶۴۰px و بالاتر) -->
+  <div class="grid grid-cols-2 gap-2 sm:static sm:w-full sm:h-full relative z-10 my-auto">
+    <!-- نقطه کلیک ۱: میکروسکوپ -->
+    <div @click="openPuzzle(1)" 
+         class="sm:absolute sm:bottom-12 sm:right-12 cursor-pointer interactive-hover p-3 sm:p-4 bg-slate-800/90 rounded-2xl border border-indigo-500 shadow-xl pulse-element flex flex-col items-center justify-center text-center">
+      <span class="text-2xl sm:text-4xl">🔬</span>
+      <span class="text-[10px] sm:text-xs font-black text-indigo-300 mt-1">زیست‌شناسی</span>
+      <template x-if="puzzle1Solved">
+        <span class="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full mt-1">کد ۱ ✓</span>
+      </template>
+    </div>
+
+    <!-- نقطه کلیک ۲: میز فیزیک و مدار -->
+    <div @click="openPuzzle(2)" 
+         class="sm:absolute sm:top-28 sm:left-12 cursor-pointer interactive-hover p-3 sm:p-4 bg-slate-800/90 rounded-2xl border border-amber-500 shadow-xl pulse-element flex flex-col items-center justify-center text-center">
+      <span class="text-2xl sm:text-4xl">⚡</span>
+      <span class="text-[10px] sm:text-xs font-black text-amber-300 mt-1">مدار و نیرو</span>
+      <template x-if="puzzle2Solved">
+        <span class="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full mt-1">کد ۲ ✓</span>
+      </template>
+    </div>
+
+    <!-- نقطه کلیک ۳: کتابخانه ماشینی -->
+    <div @click="openPuzzle(3)" 
+         class="sm:absolute sm:bottom-12 sm:left-48 cursor-pointer interactive-hover p-3 sm:p-4 bg-slate-800/90 rounded-2xl border border-sky-500 shadow-xl pulse-element flex flex-col items-center justify-center text-center">
+      <span class="text-2xl sm:text-4xl">📐</span>
+      <span class="text-[10px] sm:text-xs font-black text-sky-300 mt-1">سطح شیب‌دار</span>
+      <template x-if="puzzle3Solved">
+        <span class="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full mt-1">کد ۳ ✓</span>
+      </template>
+    </div>
+
+    <!-- نقطه کلیک ۴: صندوقچه نهایی -->
+    <div id="chest-box" @click="openChestModal()" 
+         class="col-span-2 sm:col-span-1 sm:absolute sm:bottom-6 sm:right-1/2 sm:translate-x-1/2 cursor-pointer interactive-hover p-3 sm:p-5 bg-gradient-to-br from-amber-600 to-amber-800 rounded-2xl border-2 border-amber-400 shadow-2xl flex sm:flex-col items-center justify-center gap-2 sm:gap-0 text-white">
+      <span class="text-3xl sm:text-5xl" x-text="chestOpened ? '🔓' : '🔐'"></span>
+      <span class="text-[11px] font-black mt-0 sm:mt-1 text-amber-200">صندوقچه خروج</span>
+    </div>
+  </div>
+
+</div>
+
+    <!-- POPUPS -->
+
+    <!-- مودال عمومی معماها -->
+    <template x-for="pId in [1, 2, 3]" :key="pId">
+      <div x-show="currentPuzzle === pId" x-transition.opacity class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 z-50">
+        <div :id="`puzzle${pId}-card`" class="bg-slate-850 border-2 border-indigo-500/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-lg w-full shadow-2xl relative text-slate-100">
+          <button @click="closePuzzle()" class="absolute top-3 left-3 text-slate-400 hover:text-white text-lg font-bold">✕</button>
+          
+          <div class="flex items-center gap-2.5 border-b border-slate-700 pb-3 mb-3">
+            <span class="text-2xl sm:text-3xl" x-text="pId === 1 ? '🔬' : (pId === 2 ? '⚡' : '📐')"></span>
+            <div>
+              <h3 class="font-black text-indigo-300 text-sm sm:text-base" x-text="`معمای شماره ${pId}`"></h3>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed font-bold" x-text="getPuzzleData(pId).question"></p>
+            </div>
+          </div>
+
+          <div class="space-y-2 mt-4">
+            <template x-for="(opt, idx) in getPuzzleData(pId).options" :key="idx">
+              <button @click="checkAnswer(pId, opt.isCorrect)" 
+                      class="w-full text-right p-2.5 sm:p-3 rounded-xl border border-slate-700 bg-slate-800 hover:border-indigo-400 hover:bg-slate-700/80 transition font-medium text-xs sm:text-sm text-slate-200 leading-normal">
+                <span x-text="`${idx + 1}. ${opt.text}`"></span>
+              </button>
+            </template>
+          </div>
+
+          <template x-if="isSolved(pId)">
+            <div class="mt-4 p-3 bg-emerald-950/80 border border-emerald-500/50 rounded-xl text-emerald-300 text-xs font-bold text-center">
+              🎉 پاسخ درست است! رقم این معما: <span class="text-base font-mono text-emerald-400 font-black" x-text="getCode(pId)"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- مودال ورود رمز صندوقچه نهایی -->
+    <div x-show="currentPuzzle === 4" x-transition.opacity class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 z-50">
+      <div id="chest-card" class="bg-slate-850 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-sm w-full border-2 border-amber-500 shadow-2xl relative text-center text-slate-100">
+        <button @click="closePuzzle()" class="absolute top-3 left-3 text-slate-400 hover:text-white text-lg font-bold">✕</button>
+
+        <span class="text-4xl sm:text-5xl">🔐</span>
+        <h3 class="font-black text-amber-400 text-base sm:text-lg mt-2">قفل صندوقچه نهایی</h3>
+        <p class="text-xs text-slate-400 mt-1 mb-4">رمز ۴ رقمی محاسبه شده را وارد کنید:</p>
+
+        <!-- نمایشگر کد -->
+        <div class="flex justify-center gap-2 mb-5 dir-ltr">
+          <input type="text" maxlength="4" x-model="inputCode" placeholder="????" 
+                 class="w-36 text-center text-2xl font-black font-mono tracking-widest p-2 bg-slate-900 border-2 border-amber-500/80 text-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+
+        <button @click="tryUnlockChest()" class="w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-black py-2.5 sm:py-3 rounded-xl shadow-lg transition active:scale-95 text-xs sm:text-sm">
+          فتح قفل و فرار 🔓
+        </button>
+      </div>
+    </div>
+
+    <!-- صفحه باخت (اتمام زمان) -->
+    <div x-show="gameOver" x-transition.opacity class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 z-50">
+      <div class="bg-slate-850 rounded-2xl p-6 max-w-md w-full border-2 border-red-500 text-center text-slate-100">
+        <span class="text-6xl">⏰</span>
+        <h2 class="text-2xl font-black text-red-400 mt-3">زمان شما تمام شد!</h2>
+        <p class="text-xs text-slate-300 mt-2">متأسفانه نتوانستید قبل از قفل شدن اتاق فرار کنید.</p>
+        <button @click="resetGame()" class="mt-6 w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-xl shadow-lg transition active:scale-95 text-xs">
+          تلاش مجدد 🔄
+        </button>
+      </div>
+    </div>
+
+    <!-- صفحه پیروزی نهایی -->
+    <div x-show="gameWon" x-transition.opacity class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 z-50">
+      <div id="win-card" class="bg-slate-850 rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border-2 border-emerald-500 shadow-2xl text-center relative text-slate-100">
+        <span class="text-5xl sm:text-7xl">🏆</span>
+        <h2 class="text-xl sm:text-2xl font-black text-emerald-400 mt-2">فرار موفقیت‌آمیز!</h2>
+        <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+          شما با حل تمام معماهای فیزیک و محاسبات علمی توانستید از اتاق فرار خارج شوید!
+        </p>
+
+        <div class="my-4 p-3.5 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl text-emerald-300 text-xs font-bold space-y-1.5">
+          <div>🥇 نشان دانشمند نابغه به شما اعطا شد.</div>
+          <div>🔑 رمز فتح شده: <span class="font-mono text-base text-amber-300 font-black" x-text="targetCode"></span></div>
+        </div>
+
+        <button @click="resetGame()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-3 rounded-xl shadow-lg transition active:scale-95 text-xs sm:text-sm">
+          شروع مرحله جدید با سوالات جدید 🔄
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /*
+     * طراح و توسعه دهنده: محمد لبافی
+     * آموزگار و برنامه نویس ارشد وب
+     */
+
+    const sounds = {
+      click: new Howl({ src: ['https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'], volume: 0.5 }),
+      correct: new Howl({ src: ['https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3'], volume: 0.6 }),
+      wrong: new Howl({ src: ['https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3'], volume: 0.5 }),
+      win: new Howl({ src: ['https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3'], volume: 0.7 })
+    };
+
+    // بانک سوالات تخصصی
+    const q1Bank = [
+      {
+        question: "در یک میکروسکوپ نوری، اگر عدسی چشمی ۱۰ برابر (10X) و عدسی شیئی ۴۰ برابر (40X) باشد، تصویر جسم چند برابر بزرگتر دیده می‌شود؟",
+        options: [
+          { text: "۴۰۰ برابر", isCorrect: true },
+          { text: "۵۰ برابر", isCorrect: false },
+          { text: "۴۰ برابر", isCorrect: false },
+          { text: "۴۰۰۰ برابر", isCorrect: false }
+        ]
+      },
+      {
+        question: "کدام گزینه درباره تفاوت سلول گیاهی و جانوری درست است؟",
+        options: [
+          { text: "سلول گیاهی دیواره سلولی و کلروپلاست دارد اما سلول جانوری ندارد.", isCorrect: true },
+          { text: "سلول جانوری دیواره سلولی دارد اما غشای پلاسمایی ندارد.", isCorrect: false },
+          { text: "سلول گیاهی میتوکندری ندارد اما سلول جانوری دارد.", isCorrect: false },
+          { text: "هر دو دارای دیواره سلولی ضخیم هستند.", isCorrect: false }
+        ]
+      }
+    ];
+
+    const q2Bank = [
+      {
+        question: "در یک مدار الکتریکی با ۳ لامپ مشابه که به صورت «موازی» بسته‌شده‌اند، اگر یکی از لامپ‌ها بسوزد، چه اتفاقی برای دو لامپ دیگر می‌افتد؟",
+        options: [
+          { text: "دو لامپ دیگر بدون تغییر با همان نور خاموش‌نشده و روشن می‌مانند.", isCorrect: true },
+          { text: "هر دو لامپ بلافاصله خاموش می‌شوند.", isCorrect: false },
+          { text: "نور دو لامپ دیگر دو برابر می‌شود.", isCorrect: false },
+          { text: "مدار اتصال کوتاه کرده و می‌سوزد.", isCorrect: false }
+        ]
+      },
+      {
+        question: "جسمی به وزن ۲۰ نیوتون روی سطح افقی به اندازه ۵ متر در جهت نیرو جابه‌جا می‌شود. مقدار «کار» انجام شده چند ژول است؟",
+        options: [
+          { text: "۱۰۰ ژول", isCorrect: true },
+          { text: "۴ ژول", isCorrect: false },
+          { text: "۲۵ ژول", isCorrect: false },
+          { text: "صفر ژول", isCorrect: false }
+        ]
+      },
+      {
+        question: "اگر شخصی جعبه‌ای سنگین را روی سر خود نگه دارد و ثابت بایستد، چقدر کار فیزیکی انجام داده است؟",
+        options: [
+          { text: "صفر (چون جابه‌جایی صفر است)", isCorrect: true },
+          { text: "به اندازه وزن جعبه", isCorrect: false },
+          { text: "به اندازه نیرو ضرب‌در زمان", isCorrect: false },
+          { text: "کار بی‌نهایت انجام شده است", isCorrect: false }
+        ]
+      }
+    ];
+
+    const q3Bank = [
+      {
+        question: "در یک سطح شیب‌دار با شیب ملایم‌تر (طول بیشتر نسبت به ارتفاع)، کدام گزاره علمی درست است؟",
+        options: [
+          { text: "نیروی کمتری برای بالا بردن جسم لازم است، اما مسافت بیشتری طی می‌شود.", isCorrect: true },
+          { text: "نیروی بیشتری لازم است اما مسافت کمتری طی می‌شود.", isCorrect: false },
+          { text: "مقدار کار انجام شده بسیار کمتر از حالت عمودی می‌شود.", isCorrect: false },
+          { text: "سطح شیب‌دار تاثیری در مقدار نیروی ورودی ندارد.", isCorrect: false }
+        ]
+      },
+      {
+        question: "کدام‌یک از ماشین‌های زیر اساس کارش بر پایه «سطح شیب‌دار» است؟",
+        options: [
+          { text: "پیچ و نردبان", isCorrect: true },
+          { text: "اهرم نوع اول", isCorrect: false },
+          { text: "قرقره ثابت", isCorrect: false },
+          { text: "چرخ و محور", isCorrect: false }
+        ]
+      }
+    ];
+
+    function escapeRoom() {
+      return {
+        currentPuzzle: 0,
+        puzzle1Solved: false,
+        puzzle2Solved: false,
+        puzzle3Solved: false,
+        chestOpened: false,
+        gameWon: false,
+        gameOver: false,
+        timeLeft: 300, // 5 دقیقه
+        timerInterval: null,
+        inputCode: '',
+        code1: 0,
+        code2: 0,
+        code3: 0,
+        code4: 0,
+        targetCode: '',
+        q1: {},
+        q2: {},
+        q3: {},
+
+        initGame() {
+          // تولید کدهای تصادفی
+          this.code1 = Math.floor(Math.random() * 4) + 2; // 2-5
+          this.code2 = Math.floor(Math.random() * 3) + 1; // 1-3
+          this.code3 = Math.floor(Math.random() * 3) + 2; // 2-4
+          this.code4 = (this.code1 + this.code2 + this.code3) - 2;
+          
+          this.targetCode = `${this.code1}${this.code2}${this.code3}${this.code4}`;
+
+          // انتخاب سوالات تصادفی و برزدن گزینه‌ها
+          this.q1 = this.getRandomQuestion(q1Bank);
+          this.q2 = this.getRandomQuestion(q2Bank);
+          this.q3 = this.getRandomQuestion(q3Bank);
+
+          // شروع تایمر
+          this.startTimer();
+        },
+
+        getRandomQuestion(bank) {
+          const raw = bank[Math.floor(Math.random() * bank.length)];
+          return {
+            question: raw.question,
+            options: [...raw.options].sort(() => Math.random() - 0.5)
+          };
+        },
+
+        startTimer() {
+          clearInterval(this.timerInterval);
+          this.timeLeft = 300;
+          this.timerInterval = setInterval(() => {
+            if (this.timeLeft > 0) {
+              this.timeLeft--;
+            } else {
+              clearInterval(this.timerInterval);
+              this.gameOver = true;
+            }
+          }, 1000);
+        },
+
+        formatTime(sec) {
+          const m = Math.floor(sec / 60).toString().padStart(2, '0');
+          const s = (sec % 60).toString().padStart(2, '0');
+          return `${m}:${s}`;
+        },
+
+        get foundCodeDisplay() {
+          const d1 = this.puzzle1Solved ? this.code1 : '?';
+          const d2 = this.puzzle2Solved ? this.code2 : '?';
+          const d3 = this.puzzle3Solved ? this.code3 : '?';
+          return `${d1}-${d2}-${d3}-?`;
+        },
+
+        getPuzzleData(id) {
+          if (id === 1) return this.q1;
+          if (id === 2) return this.q2;
+          return this.q3;
+        },
+
+        isSolved(id) {
+          if (id === 1) return this.puzzle1Solved;
+          if (id === 2) return this.puzzle2Solved;
+          return this.puzzle3Solved;
+        },
+
+        getCode(id) {
+          if (id === 1) return this.code1;
+          if (id === 2) return this.code2;
+          return this.code3;
+        },
+
+        openPuzzle(id) {
+          sounds.click.play();
+          this.currentPuzzle = id;
+          this.$nextTick(() => {
+            gsap.fromTo(`#puzzle${id}-card`, 
+              { scale: 0.8, opacity: 0, y: 20 }, 
+              { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.4)" }
+            );
+          });
+        },
+
+        closePuzzle() {
+          sounds.click.play();
+          this.currentPuzzle = 0;
+        },
+
+        checkAnswer(puzzleId, isCorrect) {
+          if (isCorrect) {
+            sounds.correct.play();
+            if (puzzleId === 1) this.puzzle1Solved = true;
+            if (puzzleId === 2) this.puzzle2Solved = true;
+            if (puzzleId === 3) this.puzzle3Solved = true;
+          } else {
+            sounds.wrong.play();
+            this.shakeElement(`#puzzle${puzzleId}-card`);
+          }
+        },
+
+        openChestModal() {
+          sounds.click.play();
+          this.currentPuzzle = 4;
+          this.$nextTick(() => {
+            gsap.fromTo('#chest-card', 
+              { scale: 0.8, opacity: 0 }, 
+              { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.4)" }
+            );
+          });
+        },
+
+        tryUnlockChest() {
+          if (this.inputCode.trim() === this.targetCode) {
+            sounds.win.play();
+            clearInterval(this.timerInterval);
+            this.chestOpened = true;
+            this.currentPuzzle = 0;
+            this.gameWon = true;
+
+            this.$nextTick(() => {
+              gsap.fromTo('#win-card', 
+                { scale: 0.5, opacity: 0 }, 
+                { scale: 1, opacity: 1, duration: 0.5, ease: "elastic.out(1, 0.75)" }
+              );
+            });
+          } else {
+            sounds.wrong.play();
+            this.shakeElement('#chest-card');
+          }
+        },
+
+        shakeElement(selector) {
+          gsap.to(selector, {
+            x: 10,
+            duration: 0.07,
+            repeat: 5,
+            yoyo: true,
+            ease: "sine.inOut",
+            onComplete: () => gsap.set(selector, { x: 0 })
+          });
+        },
+
+        resetGame() {
+          sounds.click.play();
+          this.puzzle1Solved = false;
+          this.puzzle2Solved = false;
+          this.puzzle3Solved = false;
+          this.chestOpened = false;
+          this.gameWon = false;
+          this.gameOver = false;
+          this.inputCode = '';
+          this.currentPuzzle = 0;
+          this.initGame();
+        }
+      };
+    }
+  </script>
+</body>
+</html>
